@@ -17,10 +17,10 @@ export function Button({
     "inline-flex items-center justify-center font-medium tracking-wider uppercase transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 
   const variants = {
-    primary: "bg-[#1a1a1a] text-white hover:bg-[#8b1e3f]",
-    secondary: "bg-[#8b1e3f] text-white hover:bg-[#6e1530]",
+    primary: "bg-[#1a1a1a] text-white hover:bg-[#b5451b]",
+    secondary: "bg-[#b5451b] text-white hover:bg-[#963612]",
     outline: "border border-[#1a1a1a] text-[#1a1a1a] hover:bg-[#1a1a1a] hover:text-white",
-    ghost: "text-[#1a1a1a] hover:bg-[#faf8f5]",
+    ghost: "text-[#333333] hover:bg-[#fbf4f0]",
   };
 
   const sizes = {

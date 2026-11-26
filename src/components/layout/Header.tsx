@@ -4,14 +4,13 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  MAIN_NAV,
-  MEGA_MENU_CARDS,
+  NAV_BY_SEGMENT,
   TOP_SEGMENT_LINKS,
 } from "@/constants";
 import { CURRENCIES } from "@/utils";
-import { CurrencyCode } from "@/types";
+import { CurrencyCode, TopSegmentKey } from "@/types";
 import { PRODUCTS, DESIGNERS } from "@/services/catalog";
-import { useCart, useCurrency, useWishlist } from "@/hooks";
+import { useAuth, useCart, useCurrency, useWishlist } from "@/hooks";
 import {
   BagIcon,
   CloseIcon,
@@ -28,14 +27,19 @@ interface HeaderProps {
 
 export function Header({ onOpenSearch }: HeaderProps) {
   const router = useRouter();
+  const { isAuthenticated, user } = useAuth();
   const { currency, setCurrency, format } = useCurrency();
   const { totalItems, openCart } = useCart();
   const { wishlistIds } = useWishlist();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSegment, setActiveSegment] = useState<TopSegmentKey>("women");
   const [activeNav, setActiveNav] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+
+  const currentNav = NAV_BY_SEGMENT[activeSegment] || NAV_BY_SEGMENT.women;
+  const activeNavItem = currentNav.find((n) => n.label === activeNav);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -78,19 +82,26 @@ export function Header({ onOpenSearch }: HeaderProps) {
       <div className="hidden lg:block bg-[#fbf4f0]">
         <div className="max-w-[1360px] mx-auto px-6 lg:px-12 h-10 flex items-center justify-between text-[12px] tracking-[0.06em]">
           <div className="flex items-center gap-7">
-            {TOP_SEGMENT_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`h-10 flex items-center uppercase transition-colors border-b-2 ${
-                  item.active
-                    ? "border-black font-semibold text-black"
-                    : "border-transparent text-[#222222] hover:text-[#b5451b]"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {TOP_SEGMENT_LINKS.map((item) => {
+              const isActive = activeSegment === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveSegment(item.key);
+                    setActiveNav(null);
+                  }}
+                  className={`h-10 flex items-center uppercase transition-colors border-b-2 cursor-pointer ${
+                    isActive
+                      ? "border-black font-semibold text-black"
+                      : "border-transparent text-[#222222] hover:text-[#b5451b]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="text-[12px] text-[#222222] tracking-normal">
@@ -275,11 +286,15 @@ export function Header({ onOpenSearch }: HeaderProps) {
           </button>
 
           <Link
-            href="/products"
-            className="hidden sm:flex items-center text-[#333333] hover:text-[#b5451b] transition-colors"
-            aria-label="Account"
+            href={isAuthenticated ? "/account" : "/login"}
+            className="relative hidden sm:flex items-center text-[#333333] hover:text-[#b5451b] transition-colors"
+            aria-label={isAuthenticated ? `Account (${user?.name})` : "Sign In"}
+            title={isAuthenticated ? `Account (${user?.name})` : "Sign In"}
           >
             <UserIcon className="w-6 h-6" />
+            {isAuthenticated && (
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#b5451b]" />
+            )}
           </Link>
 
           <Link
@@ -308,29 +323,16 @@ export function Header({ onOpenSearch }: HeaderProps) {
               </span>
             )}
           </button>
-
-          {/* WhatsApp Green Icon */}
-          <a
-            href="https://wa.me/918291990059"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="WhatsApp Concierge"
-            className="hidden sm:flex w-7 h-7 rounded-full bg-[#25D366] text-white items-center justify-center hover:opacity-90 transition-opacity"
-          >
-            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.15-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.48.22.55.34.07.12.07.7-.17 1.38z" />
-            </svg>
-          </a>
         </div>
       </div>
 
-      {/* Tier 3: Sub-Navigation Bar (Title Case like screenshot) */}
+      {/* Tier 3: Category-Wise Sub-Navigation Bar */}
       <nav
         className="hidden lg:block bg-white relative"
         onMouseLeave={() => setActiveNav(null)}
       >
         <div className="max-w-[1360px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-7">
-          {MAIN_NAV.map((item) => (
+          {currentNav.map((item) => (
             <div
               key={item.label}
               onMouseEnter={() => setActiveNav(item.subLinks ? item.label : null)}
@@ -355,66 +357,66 @@ export function Header({ onOpenSearch }: HeaderProps) {
         </div>
 
         {/* Full-Width 6-Column Mega Menu Dropdown (3 Link Columns + 3 Designer Cards) */}
-        {activeNav && (
+        {activeNavItem?.subLinks && (
           <div className="absolute left-0 right-0 top-full bg-white border-y border-[#e8e8e8] shadow-xl z-50">
             <div className="max-w-[1320px] mx-auto px-8 py-7 grid grid-cols-12 gap-6">
               {/* Left 3 Link Columns */}
               <div className="col-span-5 grid grid-cols-3 gap-6">
-                {MAIN_NAV.find((n) => n.label === activeNav)?.subLinks?.map(
-                  (group) => (
-                    <div key={group.title}>
-                      <h4 className="text-[14px] font-medium text-[#1a1a1a] mb-3.5">
-                        {group.title}
-                      </h4>
-                      <ul className="space-y-2.5">
-                        {group.items.map((sub) => (
-                          <li key={sub.label}>
-                            <Link
-                              href={sub.href}
-                              onClick={() => setActiveNav(null)}
-                              className={`text-[13px] transition-colors ${
-                                sub.label.includes("→")
-                                  ? "font-semibold text-[#1a1a1a] hover:text-[#b5451b]"
-                                  : "text-[#555555] hover:text-[#b5451b]"
-                              }`}
-                            >
-                              {sub.label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                )}
+                {activeNavItem.subLinks.map((group) => (
+                  <div key={group.title}>
+                    <h4 className="text-[14px] font-medium text-[#1a1a1a] mb-3.5">
+                      {group.title}
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {group.items.map((sub) => (
+                        <li key={sub.label}>
+                          <Link
+                            href={sub.href}
+                            onClick={() => setActiveNav(null)}
+                            className={`text-[13px] font-light transition-colors ${
+                              sub.label.includes("→")
+                                ? "font-medium text-[#1a1a1a] hover:text-[#b5451b]"
+                                : "text-[#555555] hover:text-[#b5451b]"
+                            }`}
+                          >
+                            {sub.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
 
               {/* Right 3 Portrait Designer Cards */}
-              <div className="col-span-7 grid grid-cols-3 gap-4">
-                {MEGA_MENU_CARDS.map((card) => (
-                  <Link
-                    key={card.designer}
-                    href={card.href}
-                    onClick={() => setActiveNav(null)}
-                    className="group flex flex-col items-center text-center"
-                  >
-                    <div className="w-full aspect-[3/4] overflow-hidden border border-[#ececec]">
-                      <FashionArtwork
-                        palette={card.palette}
-                        patternType={card.patternType}
-                        subLabel="DESIGNER EDIT"
-                        label={card.designer}
-                        className="group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                    <span className="text-[12.5px] font-medium text-[#1a1a1a] mt-2.5 group-hover:text-[#b5451b] transition-colors">
-                      {card.designer}
-                    </span>
-                    <span className="text-[10px] tracking-[0.12em] uppercase text-[#555555] mt-0.5">
-                      SHOP NOW
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              {activeNavItem.cards && (
+                <div className="col-span-7 grid grid-cols-3 gap-4">
+                  {activeNavItem.cards.map((card) => (
+                    <Link
+                      key={card.designer}
+                      href={card.href}
+                      onClick={() => setActiveNav(null)}
+                      className="group flex flex-col items-center text-center"
+                    >
+                      <div className="w-full aspect-[3/4] overflow-hidden border border-[#ececec]">
+                        <FashionArtwork
+                          palette={card.palette}
+                          patternType={card.patternType}
+                          subLabel="DESIGNER EDIT"
+                          label={card.designer}
+                          className="group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                      <span className="text-[13px] font-normal text-[#333333] mt-2.5 group-hover:text-[#b5451b] transition-colors">
+                        {card.designer}
+                      </span>
+                      <span className="text-[10px] tracking-[0.12em] uppercase text-[#666666] font-light mt-0.5">
+                        SHOP NOW
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -442,14 +444,32 @@ export function Header({ onOpenSearch }: HeaderProps) {
               </button>
             </div>
 
+            {/* Mobile Top Segment Switcher */}
+            <div className="flex flex-wrap gap-1.5 py-3 border-b border-[#f0f0f0]">
+              {TOP_SEGMENT_LINKS.slice(0, 5).map((seg) => (
+                <button
+                  key={seg.key}
+                  type="button"
+                  onClick={() => setActiveSegment(seg.key)}
+                  className={`px-2.5 py-1 text-[10px] tracking-wider uppercase border cursor-pointer ${
+                    activeSegment === seg.key
+                      ? "border-[#b5451b] bg-[#fbf4f0] text-[#b5451b] font-medium"
+                      : "border-[#e5e5e5] text-[#555555]"
+                  }`}
+                >
+                  {seg.label}
+                </button>
+              ))}
+            </div>
+
             <div className="py-4 space-y-1 flex-1">
-              {MAIN_NAV.map((item) => (
+              {currentNav.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block py-2.5 border-b border-[#f5f5f5] text-xs font-normal ${
-                    item.highlight ? "text-[#b5451b] font-medium" : "text-[#1a1a1a]"
+                  className={`block py-2.5 border-b border-[#f5f5f5] text-xs font-light ${
+                    item.highlight ? "text-[#b5451b] font-normal" : "text-[#333333]"
                   }`}
                 >
                   {item.label}

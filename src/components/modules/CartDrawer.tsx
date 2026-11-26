@@ -48,7 +48,7 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={closeCart}
-            className="p-1 text-[#1a1a1a] hover:text-[#8b1e3f] cursor-pointer"
+            className="p-1 text-[#333333] hover:text-[#b5451b] cursor-pointer"
             aria-label="Close bag"
           >
             <CloseIcon className="w-5 h-5" />
@@ -80,7 +80,7 @@ export function CartDrawer() {
               <Link
                 href="/products"
                 onClick={closeCart}
-                className="mt-6 bg-[#1a1a1a] text-white text-[11px] font-semibold tracking-[0.18em] uppercase px-6 py-3 hover:bg-[#8b1e3f] transition-colors"
+                className="mt-6 bg-[#1a1a1a] text-white text-[11px] font-normal tracking-[0.18em] uppercase px-6 py-3 hover:bg-[#b5451b] transition-colors"
               >
                 Explore Collection
               </Link>
@@ -111,7 +111,7 @@ export function CartDrawer() {
                       <button
                         type="button"
                         onClick={() => removeItem(item.product.id, item.size)}
-                        className="text-[10px] text-[#6e6a66] hover:text-[#8b1e3f] underline cursor-pointer"
+                        className="text-[10px] text-[#666666] hover:text-[#b5451b] underline cursor-pointer"
                       >
                         Remove
                       </button>
@@ -184,7 +184,7 @@ export function CartDrawer() {
             <button
               type="button"
               onClick={handleCheckout}
-              className="w-full bg-[#8b1e3f] hover:bg-[#6e1530] text-white text-xs font-semibold tracking-[0.2em] uppercase py-4 transition-colors cursor-pointer"
+              className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs font-normal tracking-[0.2em] uppercase py-4 transition-colors cursor-pointer"
             >
               Proceed to Checkout
             </button>

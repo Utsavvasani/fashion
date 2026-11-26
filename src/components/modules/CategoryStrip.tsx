@@ -13,10 +13,10 @@ export function CategoryStrip() {
             className="flex flex-col items-center gap-2.5 shrink-0 group"
           >
             <div
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] border border-[#e6e0d8] group-hover:border-[#8b1e3f] transition-colors"
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] border border-[#e5e5e5] group-hover:border-[#b5451b] transition-colors"
             >
               <div
-                className="w-full h-full rounded-full flex items-center justify-center text-white text-[10px] tracking-[0.16em] uppercase font-medium shadow-inner group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full rounded-full flex items-center justify-center text-white text-[10px] tracking-[0.16em] uppercase font-light shadow-inner group-hover:scale-105 transition-transform duration-300"
                 style={{
                   background: `linear-gradient(135deg, ${cat.palette[0]} 0%, ${cat.palette[1]} 100%)`,
                 }}
@@ -24,7 +24,7 @@ export function CategoryStrip() {
                 {cat.label.slice(0, 2)}
               </div>
             </div>
-            <span className="text-[11px] font-medium tracking-[0.1em] uppercase text-[#1a1a1a] group-hover:text-[#8b1e3f] transition-colors whitespace-nowrap">
+            <span className="text-[12px] font-light tracking-[0.06em] text-[#333333] group-hover:text-[#b5451b] transition-colors whitespace-nowrap">
               {cat.label}
             </span>
           </Link>

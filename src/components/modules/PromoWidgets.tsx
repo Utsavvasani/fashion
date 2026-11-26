@@ -6,52 +6,9 @@ import { CloseIcon } from "@/components/ui/Icons";
 
 export function PromoWidgets() {
   const [showBlackFriday, setShowBlackFriday] = useState(true);
-  const [showAppModal, setShowAppModal] = useState(false);
 
   return (
     <>
-      {/* Right-Edge Vertical Floating App Offer Tab */}
-      <button
-        type="button"
-        onClick={() => setShowAppModal((prev) => !prev)}
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 bg-[#b5451b] hover:bg-[#963612] text-white text-[11px] font-medium tracking-wide px-2 py-3.5 rounded-l-md shadow-lg cursor-pointer hidden sm:flex items-center gap-1.5 transition-colors"
-        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-      >
-        <span>15% OFF + ₹1000 on Aza App</span>
-      </button>
-
-      {/* App Offer Popover */}
-      {showAppModal && (
-        <div className="fixed right-12 top-1/2 -translate-y-1/2 z-40 w-72 bg-white border border-[#e5e5e5] shadow-2xl p-5">
-          <div className="flex items-start justify-between mb-2">
-            <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#b5451b]">
-              AZA MOBILE EXCLUSIVE
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowAppModal(false)}
-              className="text-[#666666] hover:text-[#1a1a1a] cursor-pointer"
-              aria-label="Close app offer"
-            >
-              <CloseIcon className="w-4 h-4" />
-            </button>
-          </div>
-          <h4 className="text-sm font-semibold text-[#1a1a1a]">
-            Get 15% OFF + ₹1,000 Bonus
-          </h4>
-          <p className="text-xs text-[#666666] mt-1 leading-relaxed">
-            Use code <span className="font-semibold text-[#1a1a1a]">AZAAPP15</span> on your first order via the Aza Fashions iOS &amp; Android app.
-          </p>
-          <Link
-            href="/products?filter=sale"
-            onClick={() => setShowAppModal(false)}
-            className="mt-4 block text-center bg-[#b5451b] text-white text-[11px] font-semibold tracking-wider uppercase py-2.5 hover:bg-[#963612] transition-colors"
-          >
-            Shop App Exclusives
-          </Link>
-        </div>
-      )}
-
       {/* Bottom-Left Floating Black Friday Sale Card */}
       {showBlackFriday && (
         <div className="fixed bottom-4 left-4 z-30 w-64 sm:w-72 overflow-hidden shadow-2xl border border-white/20 text-white hidden sm:block"

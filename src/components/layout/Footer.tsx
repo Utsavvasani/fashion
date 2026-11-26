@@ -75,11 +75,11 @@ export function Footer() {
             ACCOUNT
           </h4>
           <ul className="space-y-2.5 text-[12.5px] text-[#444444]">
-            <li><Link href="/products" className="hover:text-[#b5451b]">Orders &amp; Returns</Link></li>
-            <li><Link href="/products" className="hover:text-[#b5451b]">Account Details</Link></li>
-            <li><Link href="/products" className="hover:text-[#b5451b]">Aza Wallet</Link></li>
-            <li><Link href="/products" className="hover:text-[#b5451b]">Addresses</Link></li>
-            <li><Link href="/products" className="hover:text-[#b5451b]">Aza Cash</Link></li>
+            <li><Link href="/account?tab=orders" className="hover:text-[#b5451b]">Orders &amp; Returns</Link></li>
+            <li><Link href="/account?tab=profile" className="hover:text-[#b5451b]">Account Details</Link></li>
+            <li><Link href="/account?tab=wallet" className="hover:text-[#b5451b]">Aza Wallet</Link></li>
+            <li><Link href="/account?tab=addresses" className="hover:text-[#b5451b]">Addresses</Link></li>
+            <li><Link href="/account?tab=wallet" className="hover:text-[#b5451b]">Aza Cash</Link></li>
           </ul>
 
           <h4 className="text-[12px] font-semibold tracking-[0.06em] uppercase text-[#1a1a1a] mt-7 mb-3.5">
@@ -260,7 +260,7 @@ export function Footer() {
         aria-label="Scroll to top"
         className="fixed bottom-5 right-5 z-20 w-9 h-9 rounded-full bg-white border border-[#dcdcdc] shadow-md flex items-center justify-center text-[#333333] hover:border-[#b5451b] hover:text-[#b5451b] transition-colors cursor-pointer"
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
         </svg>
       </button>

@@ -6,11 +6,11 @@ export function OccasionGrid() {
   return (
     <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12">
       <div className="text-center mb-10">
-        <span className="text-[10px] tracking-[0.26em] uppercase text-[#8b1e3f] font-semibold">
-          CELEBRATIONS & CEREMONIES
+        <span className="text-[10px] tracking-[0.26em] uppercase text-[#b5451b] font-normal">
+          CELEBRATIONS &amp; CEREMONIES
         </span>
-        <h2 className="text-2xl sm:text-3xl font-light tracking-tight text-[#1a1a1a] mt-2">
-          The Wedding & Festive Edit
+        <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-wide text-[#1a1a1a] mt-2">
+          The Wedding &amp; Festive Edit
         </h2>
       </div>
 

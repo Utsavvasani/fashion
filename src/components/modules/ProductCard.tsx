@@ -45,7 +45,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
           {product.isNew && (
-            <span className="bg-[#8b1e3f] text-white text-[9px] font-semibold tracking-[0.16em] uppercase px-2.5 py-1">
+            <span className="bg-[#b5451b] text-white text-[9px] font-normal tracking-[0.16em] uppercase px-2.5 py-1">
               New In
             </span>
           )}
@@ -58,8 +58,8 @@ export function ProductCard({ product }: ProductCardProps) {
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             wishlisted
-              ? "bg-[#8b1e3f] text-white"
-              : "bg-white/90 text-[#1a1a1a] hover:bg-white"
+              ? "bg-[#b5451b] text-white"
+              : "bg-white/90 text-[#333333] hover:bg-white"
           }`}
         >
           <HeartIcon className="w-4 h-4" filled={wishlisted} />
@@ -102,7 +102,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   addItem(product, selectedSize);
                   setShowSizes(false);
                 }}
-                className="w-full bg-[#8b1e3f] text-white text-[10px] font-semibold tracking-[0.16em] uppercase py-2 hover:bg-[#6e1530] transition-colors cursor-pointer"
+                className="w-full bg-[#b5451b] text-white text-[10px] font-normal tracking-[0.16em] uppercase py-2 hover:bg-[#963612] transition-colors cursor-pointer"
               >
                 Add ({selectedSize})
               </button>
@@ -115,19 +115,19 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="pt-3.5 flex flex-col flex-1">
         <Link
           href={`/products?designer=${product.designerSlug}`}
-          className="text-xs font-semibold tracking-[0.12em] uppercase text-[#1a1a1a] hover:text-[#b5451b] transition-colors"
+          className="text-xs font-normal tracking-[0.12em] uppercase text-[#333333] hover:text-[#b5451b] transition-colors"
         >
           {product.designer}
         </Link>
         <Link
           href={`/products/${product.slug}`}
-          className="text-[13px] text-[#555555] hover:text-[#1a1a1a] mt-1 line-clamp-1"
+          className="text-[13px] font-light text-[#555555] hover:text-[#1a1a1a] mt-1 line-clamp-1"
         >
           {product.title}
         </Link>
 
         <div className="mt-2 flex items-center gap-2">
-          <span className="text-sm font-medium text-[#1a1a1a]">
+          <span className="text-sm font-normal text-[#333333]">
             {format(product.priceInr)}
           </span>
           {product.originalPriceInr && (

@@ -73,7 +73,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   key={d.id}
                   href={`/products?designer=${d.slug}`}
                   onClick={onClose}
-                  className="px-3 py-1.5 bg-[#faf8f5] border border-[#e6e0d8] text-xs text-[#1a1a1a] hover:border-[#8b1e3f] transition-colors"
+                  className="px-3 py-1.5 bg-[#fbf4f0] border border-[#e5e5e5] text-xs font-light text-[#333333] hover:border-[#b5451b] transition-colors"
                 >
                   {d.name}
                 </Link>
@@ -108,7 +108,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     />
                   </div>
                   <div className="flex flex-col justify-center">
-                    <span className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#8b1e3f]">
+                    <span className="text-[10px] font-normal tracking-[0.14em] uppercase text-[#b5451b]">
                       {product.designer}
                     </span>
                     <span className="text-xs text-[#1a1a1a] line-clamp-1 mt-0.5">

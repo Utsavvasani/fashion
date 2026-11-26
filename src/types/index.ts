@@ -19,6 +19,15 @@ export type CategorySlug =
   | "new-in"
   | "sale";
 
+export type TopSegmentKey =
+  | "women"
+  | "men"
+  | "kids"
+  | "jewellery"
+  | "accessories"
+  | "editorials"
+  | "whats-next";
+
 export interface Designer {
   id: string;
   name: string;
@@ -49,7 +58,7 @@ export interface Product {
   description: string;
   fabric: string;
   care: string;
-  palette: [string, string, string]; // Editorial visual palette for high-fashion lookbook cards
+  palette: [string, string, string];
   patternType: "zari" | "floral" | "drape" | "geometric" | "bridal" | "minimal";
 }
 
@@ -60,6 +69,13 @@ export interface CartItem {
   customNote?: string;
 }
 
+export interface MegaMenuCard {
+  designer: string;
+  href: string;
+  palette: [string, string, string];
+  patternType: Product["patternType"];
+}
+
 export interface NavItem {
   label: string;
   href: string;
@@ -68,4 +84,39 @@ export interface NavItem {
     title: string;
     items: { label: string; href: string }[];
   }[];
+  cards?: MegaMenuCard[];
+}
+
+export interface UserAddress {
+  id: string;
+  label: string;
+  fullName: string;
+  phone: string;
+  line1: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault?: boolean;
+}
+
+export interface UserOrder {
+  id: string;
+  date: string;
+  status: "Delivered" | "In Production" | "Dispatched";
+  itemsCount: number;
+  title: string;
+  designer: string;
+  totalInr: number;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  preferredSize: string;
+  azaCashInr: number;
+  walletInr: number;
+  addresses: UserAddress[];
+  orders: UserOrder[];
 }
