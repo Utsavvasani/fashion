@@ -42,6 +42,15 @@ interface AdminDesigner {
   featured: boolean;
 }
 
+interface OrderAddr {
+  fullName: string;
+  phone: string;
+  line1: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 interface AdminOrder {
   id: string;
   orderNumber: string;
@@ -50,6 +59,8 @@ interface AdminOrder {
   title: string;
   designer: string;
   totalInr: number;
+  shippingAddress?: OrderAddr | null;
+  billingAddress?: OrderAddr | null;
   customerName: string | null;
   customerEmail: string | null;
 }
@@ -660,6 +671,7 @@ export default function AdminDashboardPage() {
                   <th className="py-3 px-4">Order #</th>
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Piece</th>
+                  <th className="py-3 px-4">Shipping &amp; Billing</th>
                   <th className="py-3 px-4">Total</th>
                   <th className="py-3 px-4">Status</th>
                 </tr>
@@ -680,6 +692,26 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-3 px-4">
                       {o.designer} — {o.title}
+                    </td>
+                    <td className="py-3 px-4 text-[11px] text-[#555555]">
+                      {o.shippingAddress ? (
+                        <>
+                          <div>
+                            <strong className="text-[#1a1a1a]">Ship:</strong>{" "}
+                            {o.shippingAddress.line1}, {o.shippingAddress.city}{" "}
+                            {o.shippingAddress.pincode}
+                          </div>
+                          {o.billingAddress && (
+                            <div className="mt-0.5">
+                              <strong className="text-[#1a1a1a]">Bill:</strong>{" "}
+                              {o.billingAddress.line1}, {o.billingAddress.city}{" "}
+                              {o.billingAddress.pincode}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       {formatPrice(o.totalInr, "INR")}

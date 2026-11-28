@@ -3,8 +3,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useAuth, useCart, useCurrency } from "@/hooks";
+import { OrderAddressSnapshot } from "@/types";
 import { CloseIcon } from "@/components/ui/Icons";
 import { FashionArtwork } from "@/components/ui/FashionArtwork";
+
+const EMPTY_ADDR: OrderAddressSnapshot = {
+  fullName: "",
+  phone: "",
+  line1: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
 
 export function CartDrawer() {
   const {
@@ -27,9 +37,9 @@ export function CartDrawer() {
 
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState("");
-  const [checkoutStep, setCheckoutStep] = useState<"cart" | "verify" | "auth">(
-    "cart"
-  );
+  const [checkoutStep, setCheckoutStep] = useState<
+    "cart" | "auth" | "verify" | "address"
+  >("cart");
   const [phoneInput, setPhoneInput] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
@@ -37,11 +47,42 @@ export function CartDrawer() {
   const [checkoutError, setCheckoutError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Shipping & Billing Address State
+  const [shipping, setShipping] = useState<OrderAddressSnapshot>(EMPTY_ADDR);
+  const [sameAsShipping, setSameAsShipping] = useState(true);
+  const [billing, setBilling] = useState<OrderAddressSnapshot>(EMPTY_ADDR);
+
   if (!isOpen) return null;
 
-  const submitOrderToDb = async () => {
+  const initAddressStep = () => {
+    const def =
+      user?.addresses.find((a) => a.isDefault) || user?.addresses[0];
+    if (def) {
+      setShipping({
+        fullName: def.fullName,
+        phone: def.phone,
+        line1: def.line1,
+        city: def.city,
+        state: def.state,
+        pincode: def.pincode,
+      });
+    } else if (user) {
+      setShipping({
+        ...EMPTY_ADDR,
+        fullName: user.name,
+        phone: user.phone,
+      });
+    }
+    setCheckoutStep("address");
+  };
+
+  const submitOrderToDb = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
     setCheckoutError("");
+
+    const finalBilling = sameAsShipping ? shipping : billing;
+
     const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -53,6 +94,8 @@ export function CartDrawer() {
           priceInr: i.product.priceInr,
         })),
         totalInr: subtotalInr,
+        shippingAddress: shipping,
+        billingAddress: finalBilling,
       }),
     });
 
@@ -81,21 +124,20 @@ export function CartDrawer() {
     }, 2800);
   };
 
-  const handleProceedCheckout = async () => {
+  const handleProceedCheckout = () => {
     setCheckoutError("");
     if (!isAuthenticated || !user) {
       setCheckoutStep("auth");
       return;
     }
 
-    // Enforce Email & Mobile OTP verification before ordering
     if (!user.isVerified || !user.isPhoneVerified) {
       setPhoneInput(user.phone || "");
       setCheckoutStep("verify");
       return;
     }
 
-    await submitOrderToDb();
+    initAddressStep();
   };
 
   const handleSendOtp = async () => {
@@ -111,20 +153,20 @@ export function CartDrawer() {
     if (res.demoOtp) setDemoOtpHint(res.demoOtp);
   };
 
-  const handleVerifyAndOrder = async (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError("");
     setBusy(true);
     const vRes = await verifyOtp(otpCode, phoneInput || user?.phone);
+    setBusy(false);
     if (!vRes.ok) {
-      setBusy(false);
       setCheckoutError(vRes.error || "Invalid OTP");
       return;
     }
     setOtpSent(false);
     setOtpCode("");
     setDemoOtpHint("");
-    await submitOrderToDb();
+    initAddressStep();
   };
 
   return (
@@ -138,11 +180,15 @@ export function CartDrawer() {
             <h2 className="text-sm font-semibold tracking-[0.2em] uppercase text-[#1a1a1a]">
               {checkoutStep === "verify"
                 ? "Verify Email & Mobile"
+                : checkoutStep === "address"
+                ? "Shipping & Billing"
                 : "Shopping Bag"}
             </h2>
             <p className="text-[11px] text-[#6e6a66] mt-0.5">
               {checkoutStep === "verify"
                 ? "Required one-time verification before placing your order"
+                : checkoutStep === "address"
+                ? "Enter delivery & billing details"
                 : "Complimentary global shipping on orders over $300"}
             </p>
           </div>
@@ -170,7 +216,7 @@ export function CartDrawer() {
                 Order Confirmed {placedOrderNumber ? `#${placedOrderNumber}` : ""}
               </h3>
               <p className="text-xs text-[#6e6a66] mt-2 max-w-xs">
-                Thank you for shopping with Aza Fashions. Your order is now live in your account and our atelier concierge.
+                Thank you for shopping with Aza Fashions. Your order &amp; addresses have been saved and emailed to you.
               </p>
             </div>
           ) : checkoutStep === "auth" ? (
@@ -205,9 +251,9 @@ export function CartDrawer() {
               </div>
             </div>
           ) : checkoutStep === "verify" ? (
-            <form onSubmit={handleVerifyAndOrder} className="space-y-4 py-4">
+            <form onSubmit={handleVerifyOtp} className="space-y-4 py-4">
               <div className="bg-[#fbf4f0] border border-[#f0dfd5] p-4 text-xs font-light text-[#333333] leading-relaxed">
-                Before your first order, we verify both your{" "}
+                Before ordering, we verify both your{" "}
                 <strong>email ({user?.email})</strong> and{" "}
                 <strong>mobile number</strong> via a 6-digit OTP.
               </div>
@@ -257,7 +303,7 @@ export function CartDrawer() {
                     />
                     {demoOtpHint && (
                       <p className="text-[11px] text-[#2e5a44] mt-1.5">
-                        Test OTP (no SMTP key set): <strong>{demoOtpHint}</strong>
+                        Test OTP: <strong>{demoOtpHint}</strong>
                       </p>
                     )}
                   </div>
@@ -267,7 +313,7 @@ export function CartDrawer() {
                     disabled={busy}
                     className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs uppercase tracking-[0.18em] py-3.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {busy ? "Verifying & Ordering..." : "Verify & Place Order"}
+                    {busy ? "Verifying..." : "Verify & Continue to Address"}
                   </button>
                 </>
               )}
@@ -276,6 +322,213 @@ export function CartDrawer() {
                 type="button"
                 onClick={() => setCheckoutStep("cart")}
                 className="w-full text-center text-xs underline text-[#666666] cursor-pointer pt-2"
+              >
+                Back to Bag
+              </button>
+            </form>
+          ) : checkoutStep === "address" ? (
+            <form onSubmit={submitOrderToDb} className="space-y-4">
+              {checkoutError && (
+                <div className="bg-[#fdf2f0] border border-[#f5c2b8] text-[#b5451b] px-3 py-2 text-xs">
+                  {checkoutError}
+                </div>
+              )}
+
+              {/* Saved Addresses Quick Pick */}
+              {user && user.addresses.length > 0 && (
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-[#666666] mb-1.5">
+                    Use Saved Address
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {user.addresses.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() =>
+                          setShipping({
+                            fullName: a.fullName,
+                            phone: a.phone,
+                            line1: a.line1,
+                            city: a.city,
+                            state: a.state,
+                            pincode: a.pincode,
+                          })
+                        }
+                        className="px-2.5 py-1 text-[11px] border border-[#dcdcdc] bg-[#faf8f5] hover:border-[#b5451b] cursor-pointer"
+                      >
+                        {a.label} ({a.city})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Shipping Address */}
+              <div className="space-y-2.5">
+                <h4 className="text-[11px] font-medium uppercase tracking-wider text-[#1a1a1a]">
+                  Shipping Address
+                </h4>
+                <input
+                  type="text"
+                  required
+                  value={shipping.fullName}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, fullName: e.target.value })
+                  }
+                  placeholder="Recipient Full Name"
+                  className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={shipping.phone}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, phone: e.target.value })
+                  }
+                  placeholder="Mobile Number"
+                  className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                />
+                <input
+                  type="text"
+                  required
+                  value={shipping.line1}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, line1: e.target.value })
+                  }
+                  placeholder="Street Address, Flat / Building"
+                  className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={shipping.city}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, city: e.target.value })
+                    }
+                    placeholder="City"
+                    className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={shipping.state}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, state: e.target.value })
+                    }
+                    placeholder="State"
+                    className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={shipping.pincode}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, pincode: e.target.value })
+                    }
+                    placeholder="Pincode"
+                    className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                  />
+                </div>
+              </div>
+
+              {/* Same as Shipping Toggle */}
+              <label className="flex items-center gap-2 text-xs font-light text-[#333333] pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sameAsShipping}
+                  onChange={(e) => setSameAsShipping(e.target.checked)}
+                  className="accent-[#b5451b]"
+                />
+                Billing address is same as shipping address
+              </label>
+
+              {/* Separate Billing Address */}
+              {!sameAsShipping && (
+                <div className="space-y-2.5 pt-2 border-t border-[#ececec]">
+                  <h4 className="text-[11px] font-medium uppercase tracking-wider text-[#1a1a1a]">
+                    Billing Address
+                  </h4>
+                  <input
+                    type="text"
+                    required
+                    value={billing.fullName}
+                    onChange={(e) =>
+                      setBilling({ ...billing, fullName: e.target.value })
+                    }
+                    placeholder="Billing Name / Company"
+                    className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={billing.phone}
+                    onChange={(e) =>
+                      setBilling({ ...billing, phone: e.target.value })
+                    }
+                    placeholder="Billing Phone"
+                    className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={billing.line1}
+                    onChange={(e) =>
+                      setBilling({ ...billing, line1: e.target.value })
+                    }
+                    placeholder="Billing Street Address"
+                    className="w-full border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={billing.city}
+                      onChange={(e) =>
+                        setBilling({ ...billing, city: e.target.value })
+                      }
+                      placeholder="City"
+                      className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={billing.state}
+                      onChange={(e) =>
+                        setBilling({ ...billing, state: e.target.value })
+                      }
+                      placeholder="State"
+                      className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={billing.pincode}
+                      onChange={(e) =>
+                        setBilling({ ...billing, pincode: e.target.value })
+                      }
+                      placeholder="Pincode"
+                      className="border border-[#dcdcdc] px-2.5 py-2 text-xs font-light"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs uppercase tracking-[0.18em] py-3.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {busy
+                  ? "Placing Order..."
+                  : `Confirm & Place Order (${format(subtotalInr)})`}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCheckoutStep("cart")}
+                className="w-full text-center text-xs underline text-[#666666] cursor-pointer"
               >
                 Back to Bag
               </button>

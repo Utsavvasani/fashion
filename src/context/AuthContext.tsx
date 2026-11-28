@@ -32,8 +32,8 @@ interface AuthContextValue {
   ) => Promise<void>;
   sendVerificationOtp: (phone?: string) => Promise<OtpSendResult>;
   verifyOtp: (otp: string, phone?: string) => Promise<AuthResult>;
-  addAddress: (address: Omit<UserAddress, "id">) => void;
-  removeAddress: (id: string) => void;
+  addAddress: (address: Omit<UserAddress, "id">) => Promise<void>;
+  removeAddress: (id: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -151,27 +151,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const addAddress = (address: Omit<UserAddress, "id">) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        addresses: [
-          ...prev.addresses,
-          { ...address, id: `addr-${Date.now()}` },
-        ],
-      };
+  const addAddress = async (address: Omit<UserAddress, "id">) => {
+    const res = await fetch("/api/addresses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(address),
     });
+    if (res.ok) {
+      await refreshProfile();
+    }
   };
 
-  const removeAddress = (id: string) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        addresses: prev.addresses.filter((a) => a.id !== id),
-      };
-    });
+  const removeAddress = async (id: string) => {
+    const res = await fetch(`/api/addresses/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      await refreshProfile();
+    }
   };
 
   return (

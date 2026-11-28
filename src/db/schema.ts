@@ -64,12 +64,22 @@ export const profiles = pgTable("profiles", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export interface OrderAddressSnapshot {
+  fullName: string;
+  phone: string;
+  line1: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export const addresses = pgTable("addresses", {
   id: uuid("id").defaultRandom().primaryKey(),
   profileId: uuid("profile_id")
     .references(() => profiles.id, { onDelete: "cascade" })
     .notNull(),
   label: text("label").notNull(),
+  addressType: text("address_type").default("both").notNull(),
   fullName: text("full_name").notNull(),
   phone: text("phone").notNull(),
   line1: text("line1").notNull(),
@@ -90,5 +100,7 @@ export const orders = pgTable("orders", {
   title: text("title").notNull(),
   designer: text("designer").notNull(),
   totalInr: integer("total_inr").notNull(),
+  shippingAddress: jsonb("shipping_address").$type<OrderAddressSnapshot>(),
+  billingAddress: jsonb("billing_address").$type<OrderAddressSnapshot>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

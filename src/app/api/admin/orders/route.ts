@@ -20,6 +20,8 @@ export async function GET() {
         title: orders.title,
         designer: orders.designer,
         totalInr: orders.totalInr,
+        shippingAddress: orders.shippingAddress,
+        billingAddress: orders.billingAddress,
         createdAt: orders.createdAt,
         customerName: profiles.name,
         customerEmail: profiles.email,

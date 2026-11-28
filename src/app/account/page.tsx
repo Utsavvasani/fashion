@@ -41,6 +41,7 @@ function AccountContent() {
   // New Address Form
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [addrLabel, setAddrLabel] = useState("Home");
+  const [addrType, setAddrType] = useState<"shipping" | "billing" | "both">("both");
   const [addrName, setAddrName] = useState("");
   const [addrPhone, setAddrPhone] = useState("");
   const [addrLine, setAddrLine] = useState("");
@@ -105,11 +106,12 @@ function AccountContent() {
     setDemoOtpHint("");
   };
 
-  const handleAddAddress = (e: React.FormEvent) => {
+  const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addrName.trim() || !addrLine.trim() || !addrCity.trim()) return;
-    addAddress({
+    await addAddress({
       label: addrLabel,
+      addressType: addrType,
       fullName: addrName,
       phone: addrPhone || user.phone,
       line1: addrLine,
@@ -447,7 +449,7 @@ function AccountContent() {
                   onSubmit={handleAddAddress}
                   className="border border-[#ececec] p-6 bg-[#faf8f5] space-y-4"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <input
                       type="text"
                       required
@@ -456,6 +458,17 @@ function AccountContent() {
                       placeholder="Label (Home / Studio)"
                       className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
                     />
+                    <select
+                      value={addrType}
+                      onChange={(e) =>
+                        setAddrType(e.target.value as "shipping" | "billing" | "both")
+                      }
+                      className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
+                    >
+                      <option value="both">Shipping &amp; Billing</option>
+                      <option value="shipping">Shipping Only</option>
+                      <option value="billing">Billing Only</option>
+                    </select>
                     <input
                       type="text"
                       required
@@ -521,9 +534,16 @@ function AccountContent() {
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] tracking-[0.16em] uppercase px-2 py-0.5 bg-[#fbf4f0] text-[#b5451b]">
-                          {addr.label}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] tracking-[0.16em] uppercase px-2 py-0.5 bg-[#fbf4f0] text-[#b5451b]">
+                            {addr.label}
+                          </span>
+                          <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 border border-[#e5e5e5] text-[#555555]">
+                            {addr.addressType === "both"
+                              ? "Shipping & Billing"
+                              : addr.addressType}
+                          </span>
+                        </div>
                         {addr.isDefault && (
                           <span className="text-[10px] text-[#666666]">Default</span>
                         )}

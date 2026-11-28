@@ -87,9 +87,19 @@ export interface NavItem {
   cards?: MegaMenuCard[];
 }
 
+export interface OrderAddressSnapshot {
+  fullName: string;
+  phone: string;
+  line1: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export interface UserAddress {
   id: string;
   label: string;
+  addressType: "shipping" | "billing" | "both";
   fullName: string;
   phone: string;
   line1: string;
@@ -102,11 +112,13 @@ export interface UserAddress {
 export interface UserOrder {
   id: string;
   date: string;
-  status: "Delivered" | "In Production" | "Dispatched";
+  status: "Delivered" | "In Production" | "Dispatched" | "Cancelled";
   itemsCount: number;
   title: string;
   designer: string;
   totalInr: number;
+  shippingAddress?: OrderAddressSnapshot | null;
+  billingAddress?: OrderAddressSnapshot | null;
 }
 
 export interface UserProfile {

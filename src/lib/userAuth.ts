@@ -105,6 +105,7 @@ export async function getCurrentUserProfile() {
     addresses: userAddresses.map((a) => ({
       id: a.id,
       label: a.label,
+      addressType: (a.addressType as "shipping" | "billing" | "both") || "both",
       fullName: a.fullName,
       phone: a.phone,
       line1: a.line1,
@@ -120,11 +121,13 @@ export async function getCurrentUserProfile() {
         month: "short",
         year: "numeric",
       }),
-      status: o.status as "Delivered" | "In Production" | "Dispatched",
+      status: o.status as "Delivered" | "In Production" | "Dispatched" | "Cancelled",
       itemsCount: o.itemsCount,
       title: o.title,
       designer: o.designer,
       totalInr: o.totalInr,
+      shippingAddress: o.shippingAddress,
+      billingAddress: o.billingAddress,
     })),
   };
 }
