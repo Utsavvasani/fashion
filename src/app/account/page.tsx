@@ -4,6 +4,8 @@ import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useCurrency } from "@/hooks";
+import { UserOrder } from "@/types";
+import { OrderDetailModal } from "@/components/modules/OrderDetailModal";
 
 type AccountTab = "profile" | "orders" | "wallet" | "addresses";
 
@@ -25,6 +27,7 @@ function AccountContent() {
   const { format } = useCurrency();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
+  const [selectedOrder, setSelectedOrder] = useState<UserOrder | null>(null);
   const [savedBanner, setSavedBanner] = useState(false);
 
   // OTP Verification state on Account page
@@ -351,10 +354,18 @@ function AccountContent() {
                 user.orders.map((order) => (
                   <div
                     key={order.id}
-                    className="border border-[#ececec] p-5 sm:p-6 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    onClick={() => setSelectedOrder(order)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        setSelectedOrder(order);
+                      }
+                    }}
+                    className="border border-[#ececec] hover:border-[#b5451b] p-5 sm:p-6 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <span className="text-xs font-medium text-[#1a1a1a]">
                           Order #{order.id}
                         </span>
@@ -367,6 +378,11 @@ function AccountContent() {
                         >
                           {order.status}
                         </span>
+                        {order.paymentStatus && (
+                          <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 border border-[#2e5a44]/30 text-[#2e5a44]">
+                            {order.paymentStatus}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs font-normal text-[#333333] mt-2">
                         {order.designer} — {order.title}
@@ -380,12 +396,9 @@ function AccountContent() {
                       <span className="text-sm font-medium text-[#1a1a1a]">
                         {format(order.totalInr)}
                       </span>
-                      <Link
-                        href="/products"
-                        className="text-[11px] font-light underline text-[#b5451b]"
-                      >
-                        Track / Help
-                      </Link>
+                      <span className="text-[11px] font-light underline text-[#b5451b]">
+                        View Order Details →
+                      </span>
                     </div>
                   </div>
                 ))
@@ -573,6 +586,12 @@ function AccountContent() {
           )}
         </div>
       </div>
+
+      <OrderDetailModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        format={format}
+      />
     </div>
   );
 }
