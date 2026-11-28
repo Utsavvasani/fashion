@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { getCurrentUserProfile } from "@/lib/userAuth";
+import { isSmtpConfigured, sendOrderConfirmationEmail } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUserProfile();
@@ -53,6 +54,21 @@ export async function POST(req: NextRequest) {
         totalInr,
       })
       .returning();
+
+    if (isSmtpConfigured()) {
+      try {
+        await sendOrderConfirmationEmail(
+          user.email,
+          created.orderNumber,
+          created.title,
+          created.designer,
+          created.totalInr,
+          user.name
+        );
+      } catch {
+        // Non-blocking: order is already saved in Supabase
+      }
+    }
 
     return NextResponse.json({ order: created }, { status: 201 });
   } catch (error) {

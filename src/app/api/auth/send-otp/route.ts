@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { getCurrentUserProfile } from "@/lib/userAuth";
+import { isSmtpConfigured, sendOtpEmail } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUserProfile();
@@ -34,22 +35,8 @@ export async function POST(req: NextRequest) {
       })
       .where(eq(profiles.id, user.id));
 
-    // If Resend API key is configured, send real email OTP; otherwise return demoOtp for local testing
-    const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey) {
-      await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM || "Aza Fashions <onboarding@resend.dev>",
-          to: [user.email],
-          subject: "Your Aza Fashions Verification OTP",
-          html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
-        }),
-      });
+    if (isSmtpConfigured()) {
+      await sendOtpEmail(user.email, otp, user.name);
       return NextResponse.json({
         sent: true,
         email: user.email,
