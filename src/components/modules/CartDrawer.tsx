@@ -7,6 +7,37 @@ import { OrderAddressSnapshot } from "@/types";
 import { CloseIcon } from "@/components/ui/Icons";
 import { FashionArtwork } from "@/components/ui/FashionArtwork";
 
+interface RazorpaySuccessResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: string, cb: () => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 const EMPTY_ADDR: OrderAddressSnapshot = {
   fullName: "",
   phone: "",
@@ -51,8 +82,12 @@ export function CartDrawer() {
   const [shipping, setShipping] = useState<OrderAddressSnapshot>(EMPTY_ADDR);
   const [sameAsShipping, setSameAsShipping] = useState(true);
   const [billing, setBilling] = useState<OrderAddressSnapshot>(EMPTY_ADDR);
+  const [paymentMode, setPaymentMode] = useState<"full" | "deposit">("full");
 
   if (!isOpen) return null;
+
+  const payableInr =
+    paymentMode === "deposit" && subtotalInr > 50000 ? 50000 : subtotalInr;
 
   const initAddressStep = () => {
     const def =
@@ -82,46 +117,134 @@ export function CartDrawer() {
     setCheckoutError("");
 
     const finalBilling = sameAsShipping ? shipping : billing;
+    const itemPayload = items.map((i) => ({
+      slug: i.product.slug,
+      quantity: i.quantity,
+    }));
 
-    const res = await fetch("/api/orders", {
+    // 1. Load Razorpay Checkout script
+    const loaded = await loadRazorpayScript();
+    if (!loaded || !window.Razorpay) {
+      setBusy(false);
+      setCheckoutError("Unable to load Razorpay Checkout. Check your connection.");
+      return;
+    }
+
+    // 2. Create authoritative Razorpay order on server
+    const createRes = await fetch("/api/payments/razorpay/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: items.map((i) => ({
-          title: i.product.title,
-          designer: i.product.designer,
-          quantity: i.quantity,
-          priceInr: i.product.priceInr,
-        })),
-        totalInr: subtotalInr,
-        shippingAddress: shipping,
-        billingAddress: finalBilling,
-      }),
+      body: JSON.stringify({ items: itemPayload, paymentMode }),
     });
 
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-
-    if (!res.ok) {
-      if (data.requiresVerification) {
+    const createData = await createRes.json().catch(() => ({}));
+    if (!createRes.ok) {
+      setBusy(false);
+      if (createData.requiresVerification) {
         setPhoneInput(user?.phone || "");
         setCheckoutStep("verify");
         return;
       }
-      setCheckoutError(data.error || "Unable to place order");
+      setCheckoutError(createData.error || "Unable to initiate payment");
       return;
     }
 
-    setPlacedOrderNumber(data.order?.orderNumber || "");
-    await refreshProfile();
-    setOrderPlaced(true);
-    setCheckoutStep("cart");
-    setTimeout(() => {
-      clearCart();
-      setOrderPlaced(false);
-      setPlacedOrderNumber("");
-      closeCart();
-    }, 2800);
+    // 3. Open Razorpay Checkout Modal
+    const rzp = new window.Razorpay({
+      key: createData.keyId,
+      amount: createData.amount,
+      currency: createData.currency || "INR",
+      name: "Aza Fashions",
+      description: `Couture Order (${items.length} item${items.length > 1 ? "s" : ""})`,
+      order_id: createData.orderId,
+      prefill: {
+        name: shipping.fullName || user?.name || "",
+        email: user?.email || "",
+        contact: shipping.phone || user?.phone || "",
+      },
+      theme: {
+        color: "#b5451b",
+      },
+      config: {
+        display: {
+          blocks: {
+            upi_block: {
+              name: "Pay via UPI / QR Code",
+              instruments: [
+                {
+                  method: "upi",
+                  flows: ["qr", "intent", "collect"],
+                },
+              ],
+            },
+            other_block: {
+              name: "Cards, Netbanking & Wallets",
+              instruments: [
+                { method: "card" },
+                { method: "netbanking" },
+                { method: "wallet" },
+              ],
+            },
+          },
+          sequence:
+            payableInr <= 100000
+              ? ["block.upi_block", "block.other_block"]
+              : ["block.other_block"],
+          preferences: {
+            show_default_blocks: payableInr <= 100000,
+          },
+        },
+      },
+      modal: {
+        ondismiss: () => {
+          setBusy(false);
+        },
+      },
+      handler: async (response: RazorpaySuccessResponse) => {
+        // 4. Cryptographically verify signature & record order in Supabase
+        const verifyRes = await fetch("/api/payments/razorpay/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            items: itemPayload,
+            paymentMode,
+            shippingAddress: shipping,
+            billingAddress: finalBilling,
+          }),
+        });
+
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        setBusy(false);
+
+        if (!verifyRes.ok) {
+          setCheckoutError(
+            verifyData.error || "Payment verification failed. Contact support."
+          );
+          return;
+        }
+
+        setPlacedOrderNumber(verifyData.order?.orderNumber || "");
+        await refreshProfile();
+        setOrderPlaced(true);
+        setCheckoutStep("cart");
+        setTimeout(() => {
+          clearCart();
+          setOrderPlaced(false);
+          setPlacedOrderNumber("");
+          closeCart();
+        }, 2800);
+      },
+    });
+
+    rzp.on("payment.failed", () => {
+      setBusy(false);
+      setCheckoutError("Payment failed or was cancelled. Please try again.");
+    });
+
+    rzp.open();
   };
 
   const handleProceedCheckout = () => {
@@ -515,15 +638,51 @@ export function CartDrawer() {
                 </div>
               )}
 
+              {subtotalInr > 100000 && (
+                <div className="border border-[#f0dfd5] bg-[#fbf4f0] p-3.5 space-y-2 text-xs">
+                  <p className="text-[11px] font-medium text-[#b5451b]">
+                    Order exceeds ₹1,00,000 UPI / Test Mode limit
+                  </p>
+                  <label className="flex items-start gap-2 font-light text-[#333333] cursor-pointer">
+                    <input
+                      type="radio"
+                      name="paymentMode"
+                      checked={paymentMode === "deposit"}
+                      onChange={() => setPaymentMode("deposit")}
+                      className="accent-[#b5451b] mt-0.5"
+                    />
+                    <span>
+                      <strong>Pay ₹50,000 Booking Deposit</strong> (Supports UPI QR, GPay, PhonePe &amp; Test Mode)
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 font-light text-[#333333] cursor-pointer">
+                    <input
+                      type="radio"
+                      name="paymentMode"
+                      checked={paymentMode === "full"}
+                      onChange={() => setPaymentMode("full")}
+                      className="accent-[#b5451b] mt-0.5"
+                    />
+                    <span>
+                      <strong>Pay Full Amount ({format(subtotalInr)})</strong> (Cards / Netbanking only)
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={busy}
                 className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs uppercase tracking-[0.18em] py-3.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {busy
-                  ? "Placing Order..."
-                  : `Confirm & Place Order (${format(subtotalInr)})`}
+                  ? "Opening Razorpay..."
+                  : `Pay Securely with Razorpay (${format(payableInr)})`}
               </button>
+
+              <p className="text-[10px] text-center text-[#666666] font-light">
+                Supports UPI QR • GPay • PhonePe • Paytm • Cards • Netbanking
+              </p>
 
               <button
                 type="button"

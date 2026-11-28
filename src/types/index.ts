@@ -113,6 +113,8 @@ export interface UserOrder {
   id: string;
   date: string;
   status: "Delivered" | "In Production" | "Dispatched" | "Cancelled";
+  paymentStatus?: string;
+  razorpayPaymentId?: string | null;
   itemsCount: number;
   title: string;
   designer: string;

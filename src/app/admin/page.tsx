@@ -55,6 +55,9 @@ interface AdminOrder {
   id: string;
   orderNumber: string;
   status: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  razorpayPaymentId?: string | null;
   itemsCount: number;
   title: string;
   designer: string;
@@ -681,6 +684,16 @@ export default function AdminDashboardPage() {
                   <tr key={o.id}>
                     <td className="py-3 px-4 font-normal text-[#1a1a1a]">
                       {o.orderNumber}
+                      {o.paymentStatus && (
+                        <span className="block text-[10px] text-[#2e5a44] mt-0.5">
+                          {o.paymentStatus} ({o.paymentMethod || "razorpay"})
+                        </span>
+                      )}
+                      {o.razorpayPaymentId && (
+                        <span className="block text-[9px] text-[#888888]">
+                          {o.razorpayPaymentId}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       {o.customerName || "Guest"}

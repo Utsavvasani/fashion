@@ -96,6 +96,10 @@ export const orders = pgTable("orders", {
     .references(() => profiles.id, { onDelete: "cascade" })
     .notNull(),
   status: text("status").default("In Production").notNull(),
+  paymentMethod: text("payment_method").default("razorpay").notNull(),
+  paymentStatus: text("payment_status").default("Paid").notNull(),
+  razorpayOrderId: text("razorpay_order_id"),
+  razorpayPaymentId: text("razorpay_payment_id"),
   itemsCount: integer("items_count").default(1).notNull(),
   title: text("title").notNull(),
   designer: text("designer").notNull(),

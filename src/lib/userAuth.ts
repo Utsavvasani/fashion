@@ -122,6 +122,8 @@ export async function getCurrentUserProfile() {
         year: "numeric",
       }),
       status: o.status as "Delivered" | "In Production" | "Dispatched" | "Cancelled",
+      paymentStatus: o.paymentStatus,
+      razorpayPaymentId: o.razorpayPaymentId,
       itemsCount: o.itemsCount,
       title: o.title,
       designer: o.designer,
