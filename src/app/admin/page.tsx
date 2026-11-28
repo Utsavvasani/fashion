@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice } from "@/utils";
+import {
+  AdminProductFormModal,
+  AdminProductRecord,
+} from "@/components/modules/AdminProductFormModal";
 
 type AdminTab = "overview" | "products" | "designers" | "orders" | "customers";
 
@@ -22,19 +27,10 @@ interface OverviewData {
   }[];
 }
 
-interface AdminProduct {
+interface AdminProduct extends AdminProductRecord {
   id: string;
   slug: string;
-  title: string;
-  designerId: string;
   designerName: string | null;
-  category: string;
-  subCategory: string;
-  occasion: string;
-  priceInr: number;
-  readyToShip: boolean;
-  isNew: boolean;
-  isBestseller: boolean;
 }
 
 interface AdminDesigner {
@@ -83,15 +79,9 @@ export default function AdminDashboardPage() {
   const [profiles, setProfiles] = useState<AdminProfile[]>([]);
   const [seeding, setSeeding] = useState(false);
 
-  // Add Product Form
-  const [showAddProduct, setShowAddProduct] = useState(false);
-  const [pTitle, setPTitle] = useState("");
-  const [pDesignerId, setPDesignerId] = useState("");
-  const [pCategory, setPCategory] = useState("women");
-  const [pSubCategory, setPSubCategory] = useState("Lehengas");
-  const [pOccasion, setPOccasion] = useState("Bridal");
-  const [pPrice, setPPrice] = useState("");
-  const [pReady, setPReady] = useState(true);
+  // Product Modal (Create or Edit)
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
 
   // Add Designer Form
   const [showAddDesigner, setShowAddDesigner] = useState(false);
@@ -121,11 +111,7 @@ export default function AdminDashboardPage() {
     }
     if (deRes.ok) {
       const data = await deRes.json();
-      const list = data.designers || [];
-      setDesigners(list);
-      if (list.length > 0) {
-        setPDesignerId((prev) => prev || list[0].id);
-      }
+      setDesigners(data.designers || []);
     }
     if (orRes.ok) {
       const data = await orRes.json();
@@ -169,30 +155,6 @@ export default function AdminDashboardPage() {
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
-  };
-
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: pTitle,
-        designerId: pDesignerId,
-        category: pCategory,
-        subCategory: pSubCategory,
-        occasion: pOccasion,
-        priceInr: Number(pPrice),
-        readyToShip: pReady,
-      }),
-    });
-    if (res.ok) {
-      setPTitle("");
-      setPPrice("");
-      setShowAddProduct(false);
-      notify("Product added to Supabase.");
-      await loadAllData();
-    }
   };
 
   const handleToggleProduct = async (
@@ -441,95 +403,15 @@ export default function AdminDashboardPage() {
             </h2>
             <button
               type="button"
-              onClick={() => setShowAddProduct((p) => !p)}
+              onClick={() => {
+                setEditingProduct(null);
+                setProductModalOpen(true);
+              }}
               className="bg-[#b5451b] hover:bg-[#963612] text-white text-xs uppercase tracking-wider px-5 py-2.5 cursor-pointer"
             >
-              {showAddProduct ? "Cancel" : "+ Add Product"}
+              + Add Product
             </button>
           </div>
-
-          {showAddProduct && (
-            <form
-              onSubmit={handleCreateProduct}
-              className="border border-[#ececec] bg-[#faf8f5] p-6 space-y-4"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <input
-                  type="text"
-                  required
-                  value={pTitle}
-                  onChange={(e) => setPTitle(e.target.value)}
-                  placeholder="Product Title"
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light sm:col-span-2"
-                />
-                <select
-                  value={pDesignerId}
-                  onChange={(e) => setPDesignerId(e.target.value)}
-                  required
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
-                >
-                  {designers.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <select
-                  value={pCategory}
-                  onChange={(e) => setPCategory(e.target.value)}
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
-                >
-                  <option value="women">women</option>
-                  <option value="wedding">wedding</option>
-                  <option value="men">men</option>
-                  <option value="jewellery">jewellery</option>
-                  <option value="accessories">accessories</option>
-                </select>
-                <input
-                  type="text"
-                  value={pSubCategory}
-                  onChange={(e) => setPSubCategory(e.target.value)}
-                  placeholder="Sub-Category (e.g. Lehengas)"
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
-                />
-                <input
-                  type="text"
-                  value={pOccasion}
-                  onChange={(e) => setPOccasion(e.target.value)}
-                  placeholder="Occasion (e.g. Bridal)"
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
-                />
-                <input
-                  type="number"
-                  required
-                  min={100}
-                  value={pPrice}
-                  onChange={(e) => setPPrice(e.target.value)}
-                  placeholder="Price in INR"
-                  className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light"
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 text-xs font-light cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pReady}
-                    onChange={(e) => setPReady(e.target.checked)}
-                    className="accent-[#b5451b]"
-                  />
-                  Ready to Ship
-                </label>
-                <button
-                  type="submit"
-                  className="bg-[#1a1a1a] text-white text-xs uppercase tracking-wider px-6 py-2.5 cursor-pointer"
-                >
-                  Save Product
-                </button>
-              </div>
-            </form>
-          )}
 
           <div className="border border-[#ececec] overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -537,7 +419,7 @@ export default function AdminDashboardPage() {
                 <tr>
                   <th className="py-3 px-4">Title</th>
                   <th className="py-3 px-4">Designer</th>
-                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Category &amp; Occasion</th>
                   <th className="py-3 px-4">Price</th>
                   <th className="py-3 px-4">Flags</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -546,15 +428,28 @@ export default function AdminDashboardPage() {
               <tbody className="divide-y divide-[#f0f0f0] font-light">
                 {products.map((p) => (
                   <tr key={p.id}>
-                    <td className="py-3 px-4 font-normal text-[#1a1a1a]">
-                      {p.title}
+                    <td className="py-3 px-4">
+                      <span className="font-normal text-[#1a1a1a] block">
+                        {p.title}
+                      </span>
+                      <span className="text-[10px] text-[#666666]">
+                        {p.fabric} • {p.deliveryDays}
+                      </span>
                     </td>
                     <td className="py-3 px-4">{p.designerName || "—"}</td>
                     <td className="py-3 px-4 capitalize">
                       {p.category} / {p.subCategory}
+                      <span className="block text-[10px] text-[#666666]">
+                        {p.occasion}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       {formatPrice(p.priceInr, "INR")}
+                      {p.originalPriceInr && (
+                        <span className="block text-[10px] text-[#888888] line-through">
+                          {formatPrice(p.originalPriceInr, "INR")}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1.5">
@@ -584,9 +479,39 @@ export default function AdminDashboardPage() {
                         >
                           New
                         </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleProduct(p.id, "isBestseller", p.isBestseller)
+                          }
+                          className={`px-2 py-0.5 text-[10px] border cursor-pointer ${
+                            p.isBestseller
+                              ? "border-[#1a1a1a] bg-[#f5f5f5] text-[#1a1a1a]"
+                              : "border-[#dcdcdc] text-[#888888]"
+                          }`}
+                        >
+                          Best
+                        </button>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right space-x-3 whitespace-nowrap">
+                      <Link
+                        href={`/products/${p.slug}`}
+                        target="_blank"
+                        className="text-[11px] underline text-[#555555] hover:text-[#1a1a1a]"
+                      >
+                        View
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProduct(p);
+                          setProductModalOpen(true);
+                        }}
+                        className="text-[11px] underline text-[#1a1a1a] hover:text-[#b5451b] cursor-pointer"
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteProduct(p.id)}
@@ -819,6 +744,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      <AdminProductFormModal
+        key={editingProduct?.id || "new-product"}
+        isOpen={productModalOpen}
+        onClose={() => {
+          setProductModalOpen(false);
+          setEditingProduct(null);
+        }}
+        designers={designers}
+        initialProduct={editingProduct}
+        onSaved={() => {
+          notify(
+            editingProduct
+              ? "Product details updated in Supabase."
+              : "New product added to Supabase."
+          );
+          loadAllData();
+        }}
+      />
     </div>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PRODUCTS } from "@/services/catalog";
+import { Product } from "@/types";
 import { useCart, useCurrency, useWishlist } from "@/hooks";
 import { FashionArtwork } from "@/components/ui/FashionArtwork";
 import { ProductCard } from "@/components/modules/ProductCard";
@@ -17,7 +18,18 @@ import {
 
 function ProductDetailContent() {
   const params = useParams<{ slug: string }>();
-  const product = PRODUCTS.find((p) => p.slug === params.slug) || PRODUCTS[0];
+  const [catalog, setCatalog] = useState<Product[]>(PRODUCTS);
+
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.products?.length > 0) setCatalog(data.products);
+      })
+      .catch(() => {});
+  }, []);
+
+  const product = catalog.find((p) => p.slug === params.slug) || catalog[0];
 
   const { format } = useCurrency();
   const { addItem } = useCart();
@@ -72,7 +84,7 @@ function ProductDetailContent() {
   const nextImage = () =>
     setActiveImageIndex((prev) => (prev + 1) % galleryViews.length);
 
-  const related = PRODUCTS.filter(
+  const related = catalog.filter(
     (p) => p.id !== product.id && p.category === product.category
   ).slice(0, 4);
 

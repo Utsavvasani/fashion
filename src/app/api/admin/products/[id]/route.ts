@@ -18,11 +18,32 @@ export async function PATCH(
     const body = await req.json();
 
     const updates: Record<string, unknown> = {};
-    if (body.title !== undefined) updates.title = String(body.title);
+    if (body.title !== undefined) updates.title = String(body.title).trim();
+    if (body.designerId !== undefined) updates.designerId = String(body.designerId).trim();
+    if (body.category !== undefined) updates.category = String(body.category).trim();
+    if (body.subCategory !== undefined) updates.subCategory = String(body.subCategory).trim();
+    if (body.occasion !== undefined) updates.occasion = String(body.occasion).trim();
     if (body.priceInr !== undefined) updates.priceInr = Number(body.priceInr);
+    if (body.originalPriceInr !== undefined) {
+      updates.originalPriceInr = body.originalPriceInr ? Number(body.originalPriceInr) : null;
+    }
+    if (Array.isArray(body.sizes)) updates.sizes = body.sizes;
+    if (Array.isArray(body.colors)) updates.colors = body.colors;
     if (body.readyToShip !== undefined) updates.readyToShip = Boolean(body.readyToShip);
     if (body.isNew !== undefined) updates.isNew = Boolean(body.isNew);
     if (body.isBestseller !== undefined) updates.isBestseller = Boolean(body.isBestseller);
+    if (body.deliveryDays !== undefined) updates.deliveryDays = String(body.deliveryDays).trim();
+    if (body.description !== undefined) updates.description = String(body.description).trim();
+    if (body.fabric !== undefined) updates.fabric = String(body.fabric).trim();
+    if (body.care !== undefined) updates.care = String(body.care).trim();
+    if (Array.isArray(body.palette) && body.palette.length === 3) {
+      updates.palette = [
+        String(body.palette[0]),
+        String(body.palette[1]),
+        String(body.palette[2]),
+      ];
+    }
+    if (body.patternType !== undefined) updates.patternType = String(body.patternType);
 
     const [updated] = await db
       .update(products)

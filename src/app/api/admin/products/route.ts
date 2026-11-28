@@ -29,7 +29,11 @@ export async function GET() {
         isNew: products.isNew,
         isBestseller: products.isBestseller,
         deliveryDays: products.deliveryDays,
+        description: products.description,
         fabric: products.fabric,
+        care: products.care,
+        palette: products.palette,
+        patternType: products.patternType,
         createdAt: products.createdAt,
       })
       .from(products)
@@ -71,6 +75,11 @@ export async function POST(req: NextRequest) {
       .replace(/(^-|-$)/g, "");
     const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
+    const palette: [string, string, string] =
+      Array.isArray(body.palette) && body.palette.length === 3
+        ? [String(body.palette[0]), String(body.palette[1]), String(body.palette[2])]
+        : ["#6D172B", "#9E2A3B", "#D4AF37"];
+
     const [created] = await db
       .insert(products)
       .values({
@@ -82,8 +91,14 @@ export async function POST(req: NextRequest) {
         occasion,
         priceInr,
         originalPriceInr: body.originalPriceInr ? Number(body.originalPriceInr) : null,
-        sizes: Array.isArray(body.sizes) && body.sizes.length > 0 ? body.sizes : ["XS", "S", "M", "L", "XL"],
-        colors: Array.isArray(body.colors) && body.colors.length > 0 ? body.colors : ["Ivory", "Gold"],
+        sizes:
+          Array.isArray(body.sizes) && body.sizes.length > 0
+            ? body.sizes
+            : ["XS", "S", "M", "L", "XL"],
+        colors:
+          Array.isArray(body.colors) && body.colors.length > 0
+            ? body.colors
+            : ["Ivory", "Gold"],
         readyToShip: Boolean(body.readyToShip),
         isNew: body.isNew !== undefined ? Boolean(body.isNew) : true,
         isBestseller: Boolean(body.isBestseller),
@@ -93,8 +108,8 @@ export async function POST(req: NextRequest) {
         ),
         fabric: String(body.fabric || "Pure Silk & Organza"),
         care: String(body.care || "Dry Clean Only"),
-        palette: ["#6D172B", "#9E2A3B", "#D4AF37"],
-        patternType: "zari",
+        palette,
+        patternType: String(body.patternType || "zari"),
       })
       .returning();
 

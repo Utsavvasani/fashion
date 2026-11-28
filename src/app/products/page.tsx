@@ -1,8 +1,9 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PRODUCTS, DESIGNERS } from "@/services/catalog";
+import { Product } from "@/types";
 import { useWishlist } from "@/hooks";
 import { ProductCard } from "@/components/modules/ProductCard";
 import { CloseIcon } from "@/components/ui/Icons";
@@ -53,10 +54,20 @@ function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { wishlistIds } = useWishlist();
+  const [catalog, setCatalog] = useState<Product[]>(PRODUCTS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const [mobileFilterTab, setMobileFilterTab] =
     useState<MobileFilterTab>("category");
+
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.products?.length > 0) setCatalog(data.products);
+      })
+      .catch(() => {});
+  }, []);
 
   // Single source of truth: URL searchParams
   const category = searchParams.get("category") || "all";
@@ -94,7 +105,7 @@ function CatalogContent() {
   };
 
   const filteredProducts = useMemo(() => {
-    let list = [...PRODUCTS];
+    let list = [...catalog];
 
     if (query) {
       const q = query.toLowerCase();
@@ -167,6 +178,7 @@ function CatalogContent() {
 
     return list;
   }, [
+    catalog,
     category,
     sub,
     designer,
