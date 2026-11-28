@@ -10,13 +10,12 @@ export default function LoginPage() {
   const { isAuthenticated, login, register } = useAuth();
 
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [loginMethod, setLoginMethod] = useState<"otp" | "password">("otp");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  // Login fields
-  const [identifier, setIdentifier] = useState("");
+  // Login fields (Email + Password)
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState("");
 
   // Register fields
   const [regName, setRegName] = useState("");
@@ -30,22 +29,29 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, router]);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginMethod === "otp" && !otpSent) {
-      if (!identifier.trim()) return;
-      setOtpSent(true);
+    setError("");
+    setSubmitting(true);
+    const result = await login(email, password);
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error || "Invalid email or password");
       return;
     }
-    if (!identifier.trim()) return;
-    login(identifier);
     router.push("/account");
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim() || !regPhone.trim()) return;
-    register(regName, regEmail, regPhone);
+    setError("");
+    setSubmitting(true);
+    const result = await register(regName, regEmail, regPhone, regPassword);
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error || "Registration failed");
+      return;
+    }
     router.push("/account");
   };
 
@@ -67,13 +73,13 @@ export default function LoginPage() {
               Your Personal Couture Atelier
             </h1>
             <p className="text-xs font-light text-white/85 mt-3 leading-relaxed">
-              Sign in to manage your bridal trousseau, track bespoke orders, access Aza Cash rewards, and save your favourite designer pieces.
+              Sign in with your email to manage your bridal trousseau, track bespoke orders, and verify your account via OTP before checkout.
             </p>
           </div>
 
           <div className="relative z-10 mt-10 pt-6 border-t border-white/20 space-y-2 text-[11px] font-light text-white/90">
             <p>• ₹1,000 Welcome Aza Cash on Sign Up</p>
-            <p>• Complimentary Custom Tailoring</p>
+            <p>• Email &amp; Mobile OTP Order Protection</p>
             <p>• Priority Access to Trunk Shows</p>
           </div>
         </div>
@@ -86,7 +92,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setMode("login");
-                setOtpSent(false);
+                setError("");
               }}
               className={`pb-3 text-sm border-b-2 transition-colors cursor-pointer ${
                 mode === "login"
@@ -98,7 +104,10 @@ export default function LoginPage() {
             </button>
             <button
               type="button"
-              onClick={() => setMode("register")}
+              onClick={() => {
+                setMode("register");
+                setError("");
+              }}
               className={`pb-3 text-sm border-b-2 transition-colors cursor-pointer ${
                 mode === "register"
                   ? "border-[#b5451b] text-[#b5451b] font-normal"
@@ -109,109 +118,49 @@ export default function LoginPage() {
             </button>
           </div>
 
+          {error && (
+            <div className="mb-5 bg-[#fdf2f0] border border-[#f5c2b8] text-[#b5451b] px-3.5 py-2.5 text-xs">
+              {error}
+            </div>
+          )}
+
           {mode === "login" ? (
             <form onSubmit={handleLoginSubmit} className="space-y-5">
-              {/* OTP vs Password Toggle */}
-              <div className="flex items-center gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMethod("otp");
-                    setOtpSent(false);
-                  }}
-                  className={`px-3 py-1.5 border cursor-pointer transition-colors ${
-                    loginMethod === "otp"
-                      ? "border-[#b5451b] bg-[#fbf4f0] text-[#b5451b]"
-                      : "border-[#dcdcdc] text-[#555555]"
-                  }`}
-                >
-                  Login with OTP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLoginMethod("password")}
-                  className={`px-3 py-1.5 border cursor-pointer transition-colors ${
-                    loginMethod === "password"
-                      ? "border-[#b5451b] bg-[#fbf4f0] text-[#b5451b]"
-                      : "border-[#dcdcdc] text-[#555555]"
-                  }`}
-                >
-                  Email &amp; Password
-                </button>
-              </div>
-
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">
-                  {loginMethod === "otp" ? "Mobile Number or Email" : "Email Address"}
+                  Email Address
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={
-                    loginMethod === "otp"
-                      ? "e.g., +91 98200 11223 or you@example.com"
-                      : "you@example.com"
-                  }
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
                   className="w-full border border-[#dcdcdc] px-3.5 py-3 text-xs font-light text-[#333333] focus:outline-none focus:border-[#b5451b]"
                 />
               </div>
 
-              {loginMethod === "otp" && otpSent && (
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">
-                    Enter 4-Digit OTP (Demo: any code works)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="1234"
-                    className="w-full border border-[#dcdcdc] px-3.5 py-3 text-xs font-light text-[#333333] tracking-[0.3em] focus:outline-none focus:border-[#b5451b]"
-                  />
-                </div>
-              )}
-
-              {loginMethod === "password" && (
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full border border-[#dcdcdc] px-3.5 py-3 text-xs font-light text-[#333333] focus:outline-none focus:border-[#b5451b]"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full border border-[#dcdcdc] px-3.5 py-3 text-xs font-light text-[#333333] focus:outline-none focus:border-[#b5451b]"
+                />
+              </div>
 
               <button
                 type="submit"
-                className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs font-normal tracking-[0.2em] uppercase py-3.5 transition-colors cursor-pointer"
+                disabled={submitting}
+                className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs font-normal tracking-[0.2em] uppercase py-3.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {loginMethod === "otp" && !otpSent
-                  ? "Send OTP"
-                  : "Sign In"}
+                {submitting ? "Signing In..." : "Sign In with Email"}
               </button>
-
-              <div className="pt-2 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    login("aarohi.mehta@example.com", "Aarohi Mehta");
-                    router.push("/account");
-                  }}
-                  className="text-xs font-light underline text-[#555555] hover:text-[#b5451b] cursor-pointer"
-                >
-                  Quick Demo Sign In (Aarohi Mehta)
-                </button>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
@@ -260,11 +209,12 @@ export default function LoginPage() {
 
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">
-                  Password
+                  Password (min 6 characters)
                 </label>
                 <input
                   type="password"
                   required
+                  minLength={6}
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="Create a password"
@@ -274,9 +224,10 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs font-normal tracking-[0.2em] uppercase py-3.5 transition-colors cursor-pointer"
+                disabled={submitting}
+                className="w-full bg-[#b5451b] hover:bg-[#963612] text-white text-xs font-normal tracking-[0.2em] uppercase py-3.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Create Account
+                {submitting ? "Creating Account..." : "Create Account"}
               </button>
 
               <p className="text-[11px] font-light text-[#666666] text-center">

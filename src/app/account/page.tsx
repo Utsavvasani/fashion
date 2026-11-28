@@ -12,16 +12,29 @@ function AccountContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as AccountTab) || "profile";
 
-  const { user, isAuthenticated, logout, updateProfile, addAddress, removeAddress } =
-    useAuth();
+  const {
+    user,
+    isAuthenticated,
+    logout,
+    updateProfile,
+    sendVerificationOtp,
+    verifyOtp,
+    addAddress,
+    removeAddress,
+  } = useAuth();
   const { format } = useCurrency();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
   const [savedBanner, setSavedBanner] = useState(false);
 
+  // OTP Verification state on Account page
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpInput, setOtpInput] = useState("");
+  const [demoOtpHint, setDemoOtpHint] = useState("");
+  const [otpError, setOtpError] = useState("");
+
   // Editable Profile State
   const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone || "");
   const [preferredSize, setPreferredSize] = useState(user?.preferredSize || "M");
 
@@ -57,16 +70,39 @@ function AccountContent() {
     );
   }
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile({
+    await updateProfile({
       name: name || user.name,
-      email: email || user.email,
       phone: phone || user.phone,
       preferredSize,
     });
     setSavedBanner(true);
     setTimeout(() => setSavedBanner(false), 2500);
+  };
+
+  const handleSendOtp = async () => {
+    setOtpError("");
+    const res = await sendVerificationOtp(phone || user.phone);
+    if (!res.ok) {
+      setOtpError(res.error || "Failed to send OTP");
+      return;
+    }
+    setOtpSent(true);
+    if (res.demoOtp) setDemoOtpHint(res.demoOtp);
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpError("");
+    const res = await verifyOtp(otpInput, phone || user.phone);
+    if (!res.ok) {
+      setOtpError(res.error || "Invalid OTP");
+      return;
+    }
+    setOtpSent(false);
+    setOtpInput("");
+    setDemoOtpHint("");
   };
 
   const handleAddAddress = (e: React.FormEvent) => {
@@ -101,15 +137,24 @@ function AccountContent() {
           <h1 className="font-editorial text-3xl sm:text-4xl font-normal text-[#1a1a1a] mt-1">
             Welcome, {user.name}
           </h1>
-          <p className="text-xs font-light text-[#666666] mt-1">
-            {user.email} • {user.phone}
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-light text-[#666666] mt-1.5">
+            <span>{user.email} • {user.phone}</span>
+            <span
+              className={`text-[10px] uppercase tracking-wider px-2.5 py-0.5 border ${
+                user.isVerified && user.isPhoneVerified
+                  ? "border-[#2e5a44] bg-[#eef5f0] text-[#2e5a44]"
+                  : "border-[#b5451b] bg-[#fbf4f0] text-[#b5451b]"
+              }`}
+            >
+              {user.isVerified && user.isPhoneVerified ? "✓ Verified" : "Unverified"}
+            </span>
+          </div>
         </div>
 
         <button
           type="button"
-          onClick={() => {
-            logout();
+          onClick={async () => {
+            await logout();
             router.push("/");
           }}
           className="text-xs font-light underline text-[#555555] hover:text-[#b5451b] cursor-pointer self-start sm:self-auto"
@@ -184,9 +229,9 @@ function AccountContent() {
                     </label>
                     <input
                       type="email"
-                      value={email || user.email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full border border-[#dcdcdc] px-3.5 py-2.5 text-xs font-light text-[#333333] focus:outline-none focus:border-[#b5451b]"
+                      disabled
+                      value={user.email}
+                      className="w-full border border-[#dcdcdc] bg-[#faf8f5] px-3.5 py-2.5 text-xs font-light text-[#666666]"
                     />
                   </div>
                   <div>
@@ -201,6 +246,58 @@ function AccountContent() {
                     />
                   </div>
                 </div>
+
+                {(!user.isVerified || !user.isPhoneVerified) && (
+                  <div className="border border-[#f0dfd5] bg-[#fbf4f0] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-medium text-[#1a1a1a]">
+                          Email &amp; Mobile Verification Required for Orders
+                        </p>
+                        <p className="text-[11px] font-light text-[#666666]">
+                          Verify your email and mobile number by sending an OTP to {user.email}.
+                        </p>
+                      </div>
+                      {!otpSent && (
+                        <button
+                          type="button"
+                          onClick={handleSendOtp}
+                          className="bg-[#b5451b] text-white text-[11px] uppercase tracking-wider px-4 py-2 cursor-pointer"
+                        >
+                          Send Email OTP
+                        </button>
+                      )}
+                    </div>
+
+                    {otpError && (
+                      <p className="text-xs text-[#b5451b]">{otpError}</p>
+                    )}
+
+                    {otpSent && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={otpInput}
+                          onChange={(e) => setOtpInput(e.target.value)}
+                          placeholder="Enter 6-digit OTP"
+                          className="bg-white border border-[#dcdcdc] px-3 py-2 text-xs font-light w-44"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleVerifyOtp}
+                          className="bg-[#1a1a1a] text-white text-[11px] uppercase tracking-wider px-4 py-2 cursor-pointer"
+                        >
+                          Verify OTP
+                        </button>
+                        {demoOtpHint && (
+                          <span className="text-[11px] text-[#555555]">
+                            (Test OTP: <strong>{demoOtpHint}</strong>)
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] uppercase tracking-wider text-[#555555] mb-1.5">

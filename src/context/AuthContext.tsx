@@ -1,109 +1,165 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { UserAddress, UserProfile } from "@/types";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
+
+interface AuthResult {
+  ok: boolean;
+  error?: string;
+}
+
+interface OtpSendResult {
+  ok: boolean;
+  demoOtp?: string;
+  error?: string;
+}
 
 interface AuthContextValue {
   user: UserProfile | null;
+  loading: boolean;
   isAuthenticated: boolean;
-  login: (identifier: string, name?: string) => void;
-  register: (name: string, email: string, phone: string) => void;
-  logout: () => void;
+  refreshProfile: () => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (
+    name: string,
+    email: string,
+    phone: string,
+    password: string
+  ) => Promise<AuthResult>;
+  logout: () => Promise<void>;
   updateProfile: (
-    updates: Partial<Pick<UserProfile, "name" | "email" | "phone" | "preferredSize">>
-  ) => void;
+    updates: Partial<Pick<UserProfile, "name" | "phone" | "preferredSize">>
+  ) => Promise<void>;
+  sendVerificationOtp: (phone?: string) => Promise<OtpSendResult>;
+  verifyOtp: (otp: string, phone?: string) => Promise<AuthResult>;
   addAddress: (address: Omit<UserAddress, "id">) => void;
   removeAddress: (id: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const DEFAULT_ORDERS = [
-  {
-    id: "AZA-98421",
-    date: "14 Nov 2026",
-    status: "Delivered" as const,
-    itemsCount: 1,
-    title: "Ivory & Champagne Pre-Draped Concept Saree",
-    designer: "Tarun Tahiliani",
-    totalInr: 138000,
-  },
-  {
-    id: "AZA-99104",
-    date: "22 Nov 2026",
-    status: "In Production" as const,
-    itemsCount: 1,
-    title: "Crimson Velvet & Antique Zardozi Bridal Lehenga Set",
-    designer: "Seema Gujral",
-    totalInr: 245000,
-  },
-];
-
-const DEFAULT_ADDRESSES: UserAddress[] = [
-  {
-    id: "addr-1",
-    label: "Home",
-    fullName: "Aarohi Mehta",
-    phone: "+91 98200 11223",
-    line1: "402 Sea Breeze Apartments, Worli Sea Face",
-    city: "Mumbai",
-    state: "Maharashtra",
-    pincode: "400018",
-    isDefault: true,
-  },
-];
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useLocalStorage<UserProfile | null>("aza_user", null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = (identifier: string, name?: string) => {
-    const isPhone = /^\+?\d[\d\s-]{7,}$/.test(identifier.trim());
-    setUser({
-      id: "u-1",
-      name: name?.trim() || "Aarohi Mehta",
-      email: isPhone ? "aarohi.mehta@example.com" : identifier.trim(),
-      phone: isPhone ? identifier.trim() : "+91 98200 11223",
-      preferredSize: "M",
-      azaCashInr: 2500,
-      walletInr: 5000,
-      addresses: DEFAULT_ADDRESSES,
-      orders: DEFAULT_ORDERS,
+  const refreshProfile = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me");
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data.user || null);
+      }
+    } catch {
+      // Ignore network errors
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setUser(data.user || null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = async (email: string, password: string): Promise<AuthResult> => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || "Invalid email or password" };
+    }
+    await refreshProfile();
+    return { ok: true };
   };
 
-  const register = (name: string, email: string, phone: string) => {
-    setUser({
-      id: `u-${Date.now()}`,
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      preferredSize: "M",
-      azaCashInr: 1000, // Welcome bonus
-      walletInr: 0,
-      addresses: [],
-      orders: [],
+  const register = async (
+    name: string,
+    email: string,
+    phone: string,
+    password: string
+  ): Promise<AuthResult> => {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, phone, password }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || "Registration failed" };
+    }
+    setUser(data.user);
+    return { ok: true };
   };
 
-  const logout = () => setUser(null);
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+  };
 
-  const updateProfile = (
-    updates: Partial<Pick<UserProfile, "name" | "email" | "phone" | "preferredSize">>
+  const updateProfile = async (
+    updates: Partial<Pick<UserProfile, "name" | "phone" | "preferredSize">>
   ) => {
-    setUser((prev) => (prev ? { ...prev, ...updates } : prev));
+    const res = await fetch("/api/auth/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setUser(data.user);
+    }
+  };
+
+  const sendVerificationOtp = async (phone?: string): Promise<OtpSendResult> => {
+    const res = await fetch("/api/auth/send-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || "Failed to send OTP" };
+    }
+    return { ok: true, demoOtp: data.demoOtp };
+  };
+
+  const verifyOtp = async (otp: string, phone?: string): Promise<AuthResult> => {
+    const res = await fetch("/api/auth/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ otp, phone }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || "Invalid OTP" };
+    }
+    setUser(data.user);
+    return { ok: true };
   };
 
   const addAddress = (address: Omit<UserAddress, "id">) => {
     setUser((prev) => {
       if (!prev) return prev;
-      const newAddr: UserAddress = {
-        ...address,
-        id: `addr-${Date.now()}`,
-      };
       return {
         ...prev,
-        addresses: [...prev.addresses, newAddr],
+        addresses: [
+          ...prev.addresses,
+          { ...address, id: `addr-${Date.now()}` },
+        ],
       };
     });
   };
@@ -122,11 +178,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        loading,
         isAuthenticated: Boolean(user),
+        refreshProfile,
         login,
         register,
         logout,
         updateProfile,
+        sendVerificationOtp,
+        verifyOtp,
         addAddress,
         removeAddress,
       }}

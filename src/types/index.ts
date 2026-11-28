@@ -114,6 +114,8 @@ export interface UserProfile {
   name: string;
   email: string;
   phone: string;
+  isVerified: boolean;
+  isPhoneVerified: boolean;
   preferredSize: string;
   azaCashInr: number;
   walletInr: number;

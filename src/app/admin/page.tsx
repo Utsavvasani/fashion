@@ -59,6 +59,8 @@ interface AdminProfile {
   name: string;
   email: string;
   phone: string;
+  isVerified: boolean;
+  isPhoneVerified: boolean;
   preferredSize: string;
   azaCashInr: number;
   walletInr: number;
@@ -717,6 +719,7 @@ export default function AdminDashboardPage() {
                   <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Phone</th>
+                  <th className="py-3 px-4">Verified</th>
                   <th className="py-3 px-4">Size</th>
                   <th className="py-3 px-4">Aza Cash</th>
                   <th className="py-3 px-4">Wallet</th>
@@ -730,6 +733,19 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-3 px-4">{c.email}</td>
                     <td className="py-3 px-4">{c.phone}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`px-2 py-0.5 text-[10px] border ${
+                          c.isVerified && c.isPhoneVerified
+                            ? "border-[#2e5a44] bg-[#eef5f0] text-[#2e5a44]"
+                            : "border-[#b5451b] bg-[#fbf4f0] text-[#b5451b]"
+                        }`}
+                      >
+                        {c.isVerified && c.isPhoneVerified
+                          ? "Verified"
+                          : "Unverified"}
+                      </span>
+                    </td>
                     <td className="py-3 px-4">{c.preferredSize}</td>
                     <td className="py-3 px-4">
                       {formatPrice(c.azaCashInr, "INR")}
