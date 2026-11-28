@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { PRODUCTS, DESIGNERS } from "@/services/catalog";
+import { Designer, Product } from "@/types";
 import { useCurrency } from "@/hooks";
 import { CloseIcon, SearchIcon } from "@/components/ui/Icons";
 import { FashionArtwork } from "@/components/ui/FashionArtwork";
@@ -14,25 +15,47 @@ interface SearchModalProps {
 
 export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState("");
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(PRODUCTS);
+  const [catalogDesigners, setCatalogDesigners] = useState<Designer[]>(DESIGNERS);
   const { format } = useCurrency();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.products?.length > 0) setCatalogProducts(data.products);
+      })
+      .catch(() => {});
+    fetch("/api/designers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.designers?.length > 0) setCatalogDesigners(data.designers);
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return PRODUCTS.slice(0, 4);
-    return PRODUCTS.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.designer.toLowerCase().includes(q) ||
-        p.subCategory.toLowerCase().includes(q) ||
-        p.occasion.toLowerCase().includes(q)
-    ).slice(0, 6);
-  }, [query]);
+    if (!q) return catalogProducts.slice(0, 4);
+    return catalogProducts
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.designer.toLowerCase().includes(q) ||
+          p.subCategory.toLowerCase().includes(q) ||
+          p.occasion.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [catalogProducts, query]);
 
   const matchedDesigners = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return DESIGNERS.slice(0, 4);
-    return DESIGNERS.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 4);
-  }, [query]);
+    if (!q) return catalogDesigners.slice(0, 4);
+    return catalogDesigners
+      .filter((d) => d.name.toLowerCase().includes(q))
+      .slice(0, 4);
+  }, [catalogDesigners, query]);
 
   if (!isOpen) return null;
 

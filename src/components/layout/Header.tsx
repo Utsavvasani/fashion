@@ -8,7 +8,7 @@ import {
   TOP_SEGMENT_LINKS,
 } from "@/constants";
 import { CURRENCIES } from "@/utils";
-import { CurrencyCode, TopSegmentKey } from "@/types";
+import { CurrencyCode, Designer, Product, TopSegmentKey } from "@/types";
 import { PRODUCTS, DESIGNERS } from "@/services/catalog";
 import { useAuth, useCart, useCurrency, useWishlist } from "@/hooks";
 import {
@@ -36,7 +36,24 @@ export function Header({ onOpenSearch }: HeaderProps) {
   const [activeNav, setActiveNav] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+  const [liveProducts, setLiveProducts] = useState<Product[]>(PRODUCTS);
+  const [liveDesigners, setLiveDesigners] = useState<Designer[]>(DESIGNERS);
   const searchRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.products?.length > 0) setLiveProducts(data.products);
+      })
+      .catch(() => {});
+    fetch("/api/designers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.designers?.length > 0) setLiveDesigners(data.designers);
+      })
+      .catch(() => {});
+  }, []);
 
   const currentNav = NAV_BY_SEGMENT[activeSegment] || NAV_BY_SEGMENT.women;
   const activeNavItem = currentNav.find((n) => n.label === activeNav);
@@ -53,21 +70,25 @@ export function Header({ onOpenSearch }: HeaderProps) {
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return PRODUCTS.slice(0, 4);
-    return PRODUCTS.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.designer.toLowerCase().includes(q) ||
-        p.subCategory.toLowerCase().includes(q) ||
-        p.occasion.toLowerCase().includes(q)
-    ).slice(0, 5);
-  }, [searchQuery]);
+    if (!q) return liveProducts.slice(0, 4);
+    return liveProducts
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.designer.toLowerCase().includes(q) ||
+          p.subCategory.toLowerCase().includes(q) ||
+          p.occasion.toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+  }, [liveProducts, searchQuery]);
 
   const matchedDesigners = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return DESIGNERS.slice(0, 4);
-    return DESIGNERS.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 4);
-  }, [searchQuery]);
+    if (!q) return liveDesigners.slice(0, 4);
+    return liveDesigners
+      .filter((d) => d.name.toLowerCase().includes(q))
+      .slice(0, 4);
+  }, [liveDesigners, searchQuery]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

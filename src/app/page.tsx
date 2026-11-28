@@ -1,6 +1,9 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { PRODUCTS } from "@/services/catalog";
+import { Product } from "@/types";
 import { HeroSlider } from "@/components/modules/HeroSlider";
 import { CategoryStrip } from "@/components/modules/CategoryStrip";
 import { OccasionGrid } from "@/components/modules/OccasionGrid";
@@ -8,15 +11,26 @@ import { DesignerSpotlight } from "@/components/modules/DesignerSpotlight";
 import { ProductCard } from "@/components/modules/ProductCard";
 
 export default function HomePage() {
-  const bestsellers = PRODUCTS.filter((p) => p.isBestseller).slice(0, 4);
-  const readyToShip = PRODUCTS.filter((p) => p.readyToShip).slice(0, 4);
+  const [catalog, setCatalog] = useState<Product[]>(PRODUCTS);
+
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.products?.length > 0) setCatalog(data.products);
+      })
+      .catch(() => {});
+  }, []);
+
+  const bestsellers = catalog.filter((p) => p.isBestseller).slice(0, 4);
+  const readyToShip = catalog.filter((p) => p.readyToShip).slice(0, 4);
 
   return (
     <div>
       {/* 1. Hero Editorial Carousel */}
       <HeroSlider />
 
-      {/* 2. Shop By Category (Editorial Serif Heading matching Aza) */}
+      {/* 2. Shop By Category */}
       <div className="pt-12 pb-2 text-center">
         <h2 className="font-editorial text-3xl sm:text-4xl font-normal text-[#1a1a1a] tracking-wide">
           Shop By Category
@@ -24,7 +38,7 @@ export default function HomePage() {
       </div>
       <CategoryStrip />
 
-      {/* 3. Bestsellers / Trending Now */}
+      {/* 3. Bestsellers / Trending Now (Dynamic from Supabase) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
@@ -104,10 +118,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Featured Designers */}
+      {/* 6. Featured Designers (Dynamic from Supabase) */}
       <DesignerSpotlight />
 
-      {/* 7. Ready To Ship Grid */}
+      {/* 7. Ready To Ship Grid (Dynamic from Supabase) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>

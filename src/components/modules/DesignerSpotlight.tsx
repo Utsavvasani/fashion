@@ -1,9 +1,23 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DESIGNERS } from "@/services/catalog";
+import { Designer } from "@/types";
 
 export function DesignerSpotlight() {
-  const featured = DESIGNERS.filter((d) => d.featured);
+  const [designersList, setDesignersList] = useState<Designer[]>(DESIGNERS);
+
+  useEffect(() => {
+    fetch("/api/designers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.designers?.length > 0) setDesignersList(data.designers);
+      })
+      .catch(() => {});
+  }, []);
+
+  const featured = designersList.filter((d) => d.featured);
 
   return (
     <section className="bg-[#fbf4f0] border-y border-[#eee3dc] py-14">

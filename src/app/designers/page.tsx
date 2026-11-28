@@ -1,21 +1,34 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DESIGNERS } from "@/services/catalog";
+import { Designer } from "@/types";
 
 export default function DesignersPage() {
+  const [designersList, setDesignersList] = useState<Designer[]>(DESIGNERS);
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    fetch("/api/designers")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.designers?.length > 0) setDesignersList(data.designers);
+      })
+      .catch(() => {});
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return DESIGNERS.filter(
-      (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.specialty.toLowerCase().includes(q) ||
-        d.city.toLowerCase().includes(q)
-    ).sort((a, b) => a.name.localeCompare(b.name));
-  }, [search]);
+    return designersList
+      .filter(
+        (d) =>
+          d.name.toLowerCase().includes(q) ||
+          d.specialty.toLowerCase().includes(q) ||
+          d.city.toLowerCase().includes(q)
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [designersList, search]);
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12">
