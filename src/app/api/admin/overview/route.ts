@@ -42,7 +42,14 @@ export async function GET() {
       recentOrders,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load overview";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const err = error as Error & { cause?: { message?: string; code?: string } };
+    return NextResponse.json(
+      {
+        error: err.message || "Failed to load overview",
+        cause: err.cause?.message || null,
+        code: err.cause?.code || null,
+      },
+      { status: 500 }
+    );
   }
 }

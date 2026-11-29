@@ -7,10 +7,14 @@ export async function GET() {
     await db.execute(sql`SELECT 1`);
     return NextResponse.json({ status: "ok", database: "connected" });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Database connection failed";
+    const err = error as Error & { cause?: { message?: string; code?: string } };
     return NextResponse.json(
-      { status: "error", message },
+      {
+        status: "error",
+        message: err.message || "Database connection failed",
+        cause: err.cause?.message || null,
+        code: err.cause?.code || null,
+      },
       { status: 500 }
     );
   }
