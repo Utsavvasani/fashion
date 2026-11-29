@@ -12,7 +12,11 @@ const globalForDb = globalThis as unknown as {
 const client =
   globalForDb.pgClient ??
   postgres(connectionString, {
-    prepare: false, // Required for Supabase PgBouncer transaction mode
+    prepare: false, // Required for Supabase PgBouncer transaction pooler
+    ssl: "require", // Required for Supabase cloud connections from Vercel
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 15,
   });
 
 if (process.env.NODE_ENV !== "production") {
