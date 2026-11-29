@@ -369,15 +369,17 @@ function AccountContent() {
                         <span className="text-xs font-medium text-[#1a1a1a]">
                           Order #{order.id}
                         </span>
-                        <span
-                          className={`text-[10px] tracking-wider uppercase px-2.5 py-0.5 ${
-                            order.status === "Delivered"
-                              ? "bg-[#eef5f0] text-[#2e5a44]"
-                              : "bg-[#fbf4f0] text-[#b5451b]"
-                          }`}
-                        >
-                          {order.status}
-                        </span>
+                        {order.status !== "In Production" && (
+                          <span
+                            className={`text-[10px] tracking-wider uppercase px-2.5 py-0.5 ${
+                              order.status === "Delivered"
+                                ? "bg-[#eef5f0] text-[#2e5a44]"
+                                : "bg-[#fbf4f0] text-[#b5451b]"
+                            }`}
+                          >
+                            {order.status}
+                          </span>
+                        )}
                         {order.paymentStatus && (
                           <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 border border-[#2e5a44]/30 text-[#2e5a44]">
                             {order.paymentStatus}

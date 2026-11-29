@@ -10,7 +10,7 @@ interface OrderDetailModalProps {
   format: (priceInr: number) => string;
 }
 
-const STEPS = ["In Production", "Dispatched", "Delivered"] as const;
+const STEPS = ["Order Confirmed", "Dispatched", "Delivered"] as const;
 
 export function OrderDetailModal({
   order,
@@ -61,17 +61,19 @@ export function OrderDetailModal({
           {/* Status & Payment Badges */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f0f0f0]">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`text-[10px] tracking-wider uppercase px-3 py-1 ${
-                  order.status === "Delivered"
-                    ? "bg-[#eef5f0] text-[#2e5a44]"
-                    : order.status === "Cancelled"
-                    ? "bg-[#fdf2f0] text-[#b5451b]"
-                    : "bg-[#fbf4f0] text-[#b5451b]"
-                }`}
-              >
-                {order.status}
-              </span>
+              {order.status !== "In Production" && (
+                <span
+                  className={`text-[10px] tracking-wider uppercase px-3 py-1 ${
+                    order.status === "Delivered"
+                      ? "bg-[#eef5f0] text-[#2e5a44]"
+                      : order.status === "Cancelled"
+                      ? "bg-[#fdf2f0] text-[#b5451b]"
+                      : "bg-[#fbf4f0] text-[#b5451b]"
+                  }`}
+                >
+                  {order.status}
+                </span>
+              )}
               {order.paymentStatus && (
                 <span className="text-[10px] tracking-wider uppercase px-3 py-1 border border-[#2e5a44]/30 bg-[#eef5f0] text-[#2e5a44]">
                   {order.paymentStatus}
